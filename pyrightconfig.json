@@ -1,0 +1,12 @@
+{
+    "root": ".",
+    "venvPath": "c:/Users/raoma/Code/pea-engine",
+    "venv": ".venv",
+    "pythonVersion": "3.12",
+    "pythonPlatform": "Windows",
+    "extraPaths": [
+        "."
+    ],
+    "reportMissingImports": true,
+    "typeCheckingMode": "basic"
+}
