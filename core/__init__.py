@@ -1,28 +1,67 @@
 """
-PEA Engine — core package.
+PEA Engine — Planner → Executor → Auditor pipeline.
 
-Public API::
-
-    from core import run_pea_pipeline, RunContext, RunMode
-    from core import build_agents, PeaAgent
-    from core import run_codex, CodexResult
-    from core import PromptCache
+Public API re-exports for external consumers.
 """
 
-from .agents import build_agents, PeaAgent
+from .agents import PeaAgent, build_agents
 from .cache import PromptCache
-from .codex_tool import run_codex, CodexResult
+from .codex_tool import CodexResult, run_codex
+from .config import PeaSettings, get_settings, validate_secret
 from .context import RunContext, RunMode, StageOutput
+from .exceptions import (
+    CacheError,
+    CodexError,
+    CodexExecutionError,
+    CodexNotFoundError,
+    CodexTimeoutError,
+    ConfigError,
+    GoalValidationError,
+    PathValidationError,
+    PeaError,
+    PipelineAbortedError,
+    PipelineError,
+    PolicyError,
+    SecretValidationError,
+    ValidationError,
+)
+from .renderer import PipelineRenderer, RichRenderer
 from .runner import run_pea_pipeline
 
 __all__ = [
-    "build_agents",
-    "PeaAgent",
-    "PromptCache",
-    "run_codex",
-    "CodexResult",
+    # Pipeline
+    "run_pea_pipeline",
     "RunContext",
     "RunMode",
     "StageOutput",
-    "run_pea_pipeline",
+    # Agents
+    "PeaAgent",
+    "build_agents",
+    # Codex
+    "CodexResult",
+    "run_codex",
+    # Config
+    "PeaSettings",
+    "get_settings",
+    "validate_secret",
+    # Cache
+    "PromptCache",
+    # Renderer
+    "PipelineRenderer",
+    "RichRenderer",
+    # Exceptions
+    "PeaError",
+    "ConfigError",
+    "SecretValidationError",
+    "ValidationError",
+    "GoalValidationError",
+    "PathValidationError",
+    "CodexError",
+    "CodexNotFoundError",
+    "CodexTimeoutError",
+    "CodexExecutionError",
+    "CacheError",
+    "PipelineError",
+    "PipelineAbortedError",
+    "PolicyError",
 ]

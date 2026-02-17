@@ -1,14 +1,23 @@
 """
 Typed run context — carries state across all PEA pipeline stages.
+
+Standards:
+    NIST AU-3    — Correlation ID for audit trail
+    ASVS V5.1   — Input validation at trust boundary
+    12-Factor    — Config from environment, not hardcoded
 """
 
 from __future__ import annotations
 
 import os
 import time
+import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
+
+from .exceptions import GoalValidationError, PathValidationError
 
 
 class RunMode(str, Enum):
@@ -42,6 +51,10 @@ class RunContext:
         mode: Pipeline mode (fast / smart / full).
         timeout: Max seconds per Codex call.
         cache_dir: Optional directory for prompt-level caching.
+        run_id: Unique correlation ID for this run (NIST AU-3).
+        created_at: UTC timestamp of run creation.
+        security_policy: Rendered policy text injected into prompts.
+        policy_names: Active policies for this run.
         stage_outputs: Ordered list of stage results.
         timings: Mapping of stage names to elapsed seconds.
         metadata: Arbitrary extra data.
@@ -53,14 +66,56 @@ class RunContext:
     timeout: int = 300
     cache_dir: Optional[str] = None
 
-    # Populated during execution
+    # ── Correlation & audit (NIST AU-3) ──────────────────────────────
+    run_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    created_at: datetime = field(
+        default_factory=lambda: datetime.now(timezone.utc),
+    )
+
+    # ── Security policy ──────────────────────────────────────────────
+    security_policy: str = ""
+    policy_names: List[str] = field(default_factory=list)
+
+    # ── Populated during execution ───────────────────────────────────
     stage_outputs: list[StageOutput] = field(default_factory=list)
     timings: Dict[str, float] = field(default_factory=dict)
     metadata: Dict[str, Any] = field(default_factory=dict)
     _start_time: float = field(default_factory=time.perf_counter, repr=False)
 
     def __post_init__(self) -> None:
+        """Validate inputs at the trust boundary (ASVS V5.1)."""
+        self._validate_goal()
+        self._validate_path()
+        self._validate_timeout()
+
+    # ── Validation (ASVS V5.1, CWE-20) ──────────────────────────────
+
+    def _validate_goal(self) -> None:
+        if not self.goal or not self.goal.strip():
+            raise GoalValidationError(
+                "Goal cannot be empty.",
+                details="Provide a natural-language objective via --goal.",
+            )
+        if len(self.goal) > 5000:
+            raise GoalValidationError(
+                f"Goal too long ({len(self.goal)} chars, max 5000).",
+                details="Shorten your goal description.",
+            )
+
+    def _validate_path(self) -> None:
         self.project_path = os.path.abspath(self.project_path)
+        if not os.path.isdir(self.project_path):
+            raise PathValidationError(
+                f"Project path not found: {self.project_path}",
+                details="Provide a valid directory via --path.",
+            )
+
+    def _validate_timeout(self) -> None:
+        if self.timeout <= 0:
+            raise GoalValidationError(
+                f"Timeout must be > 0, got {self.timeout}.",
+                details="Set a positive timeout via --timeout.",
+            )
 
     # ── Helpers ──────────────────────────────────────────────────────
 

@@ -2,21 +2,58 @@
 requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools.packages.find]
+include = ["core*", "policies*"]
+
+[tool.setuptools.package-data]
+policies = ["*.yaml"]
+
 [project]
 name = "pea-engine"
 version = "0.2.0"
-description = "Planner → Executor → Auditor multi-agent CLI powered by Codex CLI."
+description = "Planner → Executor → Auditor pipeline for AI-assisted secure code generation"
 readme = "README.md"
-license = {text = "MIT"}
 requires-python = ">=3.12"
+
 dependencies = [
-    "rich>=13.0",
-    "typer>=0.9",
+    "rich>=13.0,<14.0",
+    "typer>=0.9,<1.0",
+    "pydantic-settings>=2.0,<3.0",
+    "python-dotenv>=1.0,<2.0",
+    "pyyaml>=6.0,<7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.8",
+    "bandit>=1.7",
+    "pip-audit>=2.7",
 ]
 
 [project.scripts]
-pea = "cli:main"
+pea = "cli:app"
 
-[tool.setuptools]
-py-modules = ["cli"]
-packages = ["core"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=core --cov-report=term-missing --cov-fail-under=80"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "S", "B", "UP", "SIM", "N", "RUF"]
+# S = bandit rules, B = bugbear, UP = pyupgrade, SIM = simplify
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]  # Allow assert in tests
+
+[tool.bandit]
+targets = ["core", "cli.py"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "basic"
